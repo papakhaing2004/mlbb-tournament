@@ -55,50 +55,85 @@ document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { show("
 renderStats();
 
 /* ----- Registration ----- */
+const isTeam = () => document.querySelector('input[name="reg_type"]:checked').value === "Team of 5";
+function syncType(){
+  const t = isTeam();
+  $("teamWrap").hidden = !t; $("members").hidden = !t;
+}
+document.querySelectorAll('input[name="reg_type"]').forEach(r => r.addEventListener("change", syncType));
+
+/* Myanmar phone: 09XXXXXXXXX (also accepts +959... or 959...) */
+function normPhone(v){
+  let p = v.replace(/[\s\-()]/g, "");
+  if (p.startsWith("+959")) p = "0" + p.slice(3);
+  else if (p.startsWith("959")) p = "0" + p.slice(2);
+  return p;
+}
 const rules = {
   name: v => v.trim().length >= 2 || "Enter your full name.",
   ign:  v => v.trim().length >= 2 || "Enter your in-game name.",
   gid:  v => /^\d{6,12}$/.test(v.trim()) || "Game ID must be 6 to 12 digits.",
   sid:  v => /^\d{3,6}$/.test(v.trim()) || "Server ID must be 3 to 6 digits.",
+  phone:v => /^09\d{7,9}$/.test(normPhone(v)) || "Enter a Myanmar number like 09893510061.",
   email:v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || "Enter a valid email address.",
-  team: v => v.trim().length >= 2 || "Enter your team name.",
   role: v => !!v || "Select your main role.",
   rank: v => !!v || "Select your current rank.",
   tour: v => !!v || "Select a tournament."
 };
+const setErr = (k, msg) => { const el = document.querySelector(`[data-for="${k}"]`); if (el) el.textContent = msg || ""; };
+
 $("regForm").addEventListener("submit", e => {
   e.preventDefault();
+  const team = isTeam();
   let ok = true;
-  for (const k in rules) {
-    const r = rules[k]($(k).value);
-    document.querySelector(`[data-for="${k}"]`).textContent = r === true ? "" : r;
-    if (r !== true) ok = false;
+  for (const k in rules) { const r = rules[k]($(k).value); setErr(k, r === true ? "" : r); if (r !== true) ok = false; }
+  setErr("team",""); setErr("members","");
+
+  const players = [{ign:$("ign").value.trim(), gid:$("gid").value.trim(), sid:$("sid").value.trim()}];
+  if (team) {
+    if ($("team").value.trim().length < 2) { setErr("team","Enter your team name."); ok = false; }
+    for (let i = 2; i <= 5; i++) {
+      const m = {ign:$("m"+i+"_ign").value.trim(), gid:$("m"+i+"_gid").value.trim(), sid:$("m"+i+"_sid").value.trim()};
+      if (m.ign.length < 2 || !/^\d{6,12}$/.test(m.gid) || !/^\d{3,6}$/.test(m.sid)) {
+        setErr("members", "Fill in IGN, Game ID (6-12 digits) and Server ID (3-6 digits) for Player " + i + "."); ok = false; break;
+      }
+      players.push(m);
+    }
+    if (ok && new Set(players.map(p => p.gid)).size !== players.length) { setErr("members","Each player needs a different Game ID."); ok = false; }
   }
   if (!ok) return;
 
-  const list = load(), gid = $("gid").value.trim(), tour = $("tour").value;
-  if (list.some(p => p.gid === gid && p.tour === tour)) {
-    document.querySelector('[data-for="gid"]').textContent = "This Game ID is already registered for that tournament.";
-    return;
-  }
+  const tour = $("tour").value, list = load();
+  const taken = players.find(p => list.some(x => x.gid === p.gid && x.tour === tour));
+  if (taken) { setErr(team ? "members" : "gid", "Game ID " + taken.gid + " is already registered for that tournament."); return; }
+  const teamName = team ? $("team").value.trim() : "Solo";
+  if (team && list.some(x => x.tour === tour && x.team.toLowerCase() === teamName.toLowerCase())) { setErr("team","This team name is already registered for that tournament."); return; }
+
   const t = TOURNAMENTS.find(x => x.id === tour);
   const code = "LA-" + Math.random().toString(36).slice(2,8).toUpperCase();
-  const rec = {code, tour, ign:$("ign").value.trim(), name:$("name").value.trim(), email:$("email").value.trim(),
-    team:$("team").value.trim(), role:$("role").value, rank:$("rank").value, gid, sid:$("sid").value.trim()};
+  const phone = normPhone($("phone").value);
+
+  const data = {
+    "form-name":"registration", "bot-field":"",
+    reg_type: team ? "Team of 5" : "Solo", registration_code: code, tournament: t.name,
+    name:$("name").value.trim(), ign:players[0].ign, gid:players[0].gid, sid:players[0].sid,
+    phone, email:$("email").value.trim(), team:teamName, role:$("role").value, rank:$("rank").value
+  };
+  for (let i = 2; i <= 5; i++) {
+    const p = players[i-1] || {ign:"",gid:"",sid:""};
+    data["m"+i+"_ign"] = p.ign; data["m"+i+"_gid"] = p.gid; data["m"+i+"_sid"] = p.sid;
+  }
 
   const btn = e.submitter; btn.disabled = true; btn.textContent = "Submitting...";
-  const body = new URLSearchParams({
-    "form-name":"registration", "bot-field":"",
-    name:rec.name, ign:rec.ign, gid:rec.gid, sid:rec.sid, email:rec.email,
-    team:rec.team, role:rec.role, rank:rec.rank, tournament:t.name, registration_code:code
-  });
   const box = $("done");
-  fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:body.toString()})
+  fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:new URLSearchParams(data).toString()})
     .then(r => { if (!r.ok) throw new Error("fail");
-      list.push(rec); save(list);
+      players.forEach((p, i) => list.push({code, tour, ign:p.ign, gid:p.gid, sid:p.sid, team:teamName,
+        name: i === 0 ? data.name : "-", role: i === 0 ? data.role : (team ? "Team member" : ""), rank: i === 0 ? data.rank : "-"}));
+      save(list);
       box.className = "notice"; box.hidden = false;
-      box.innerHTML = `<strong>Registration received.</strong><br>${esc(rec.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong>${code}</strong>`;
-      $("regForm").reset(); })
+      box.innerHTML = `<strong>Registration received.</strong><br>${team ? "Team " + esc(teamName) : esc(data.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong>${code}</strong>`;
+      $("regForm").reset(); syncType(); renderStats(); })
     .catch(() => { box.className = "notice bad"; box.hidden = false;
       box.textContent = "Submission failed. Please try again. (The form only works on the live Netlify site.)"; })
     .finally(() => { btn.disabled = false; btn.textContent = "Submit registration"; });
@@ -127,12 +162,12 @@ function renderPlayers(){
     <button class="card player" data-ign="${esc(p.ign)}" data-gid="${esc(p.gid)}">
       <h3>${esc(p.ign)}</h3>
       <div class="muted">${esc(p.team)}</div>
-      <div style="margin-top:10px"><span class="tag">${esc(p.role)}</span> <span class="tag">${esc(p.rank)}</span></div>
+      <div style="margin-top:10px">${[p.role,p.rank].filter(x => x && x !== "-").map(x => `<span class="tag">${esc(x)}</span>`).join(" ")}</div>
     </button>`).join("");
   document.querySelectorAll(".player").forEach(b => b.onclick = () => {
     const p = allPlayers().find(x => x.gid === b.dataset.gid && x.ign === b.dataset.ign);
     $("dlgTitle").textContent = p.ign;
-    $("dlgBody").innerHTML = `<dt>Name</dt><dd>${esc(p.name)}</dd><dt>Team</dt><dd>${esc(p.team)}</dd><dt>Role</dt><dd>${esc(p.role)}</dd><dt>Rank</dt><dd>${esc(p.rank)}</dd><dt>Game ID</dt><dd>${esc(p.gid)} (${esc(p.sid)})</dd>`;
+    $("dlgBody").innerHTML = `<dt>Name</dt><dd>${esc(p.name)}</dd><dt>Team</dt><dd>${esc(p.team)}</dd><dt>Role</dt><dd>${esc(p.role || "-")}</dd><dt>Rank</dt><dd>${esc(p.rank)}</dd><dt>Game ID</dt><dd>${esc(p.gid)} (${esc(p.sid)})</dd>`;
     $("dlg").showModal();
   });
 }

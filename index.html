@@ -59,6 +59,15 @@
       <p hidden><label>Do not fill this: <input name="bot-field"></label></p>
       <input type="hidden" name="tournament">
       <input type="hidden" name="registration_code">
+
+      <div class="field">
+        <label>Registration type *</label>
+        <div class="type-pick">
+          <label class="opt"><input type="radio" name="reg_type" value="Solo" checked><span><b>Solo player</b><small>Register yourself only</small></span></label>
+          <label class="opt"><input type="radio" name="reg_type" value="Team of 5"><span><b>Team of 5</b><small>One person (the captain) registers the whole team</small></span></label>
+        </div>
+      </div>
+
       <div class="row">
         <div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name"><div class="error" data-for="name"></div></div>
         <div class="field"><label for="ign">In-game name (IGN) *</label><input id="ign" name="ign"><div class="error" data-for="ign"></div></div>
@@ -68,8 +77,8 @@
         <div class="field"><label for="sid">Server ID *</label><input id="sid" name="sid" inputmode="numeric" placeholder="e.g. 1234"><div class="error" data-for="sid"></div></div>
       </div>
       <div class="row">
+        <div class="field"><label for="phone">Phone number (Myanmar) *</label><input id="phone" name="phone" type="tel" inputmode="tel" placeholder="09893510061" autocomplete="tel"><div class="error" data-for="phone"></div></div>
         <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" autocomplete="email"><div class="error" data-for="email"></div></div>
-        <div class="field"><label for="team">Team name *</label><input id="team" name="team"><div class="error" data-for="team"></div></div>
       </div>
       <div class="row">
         <div class="field"><label for="role">Main role *</label>
@@ -79,6 +88,39 @@
           <select id="rank" name="rank"><option value="">Select rank</option><option>Epic</option><option>Legend</option><option>Mythic</option><option>Mythical Honor</option><option>Mythical Glory</option><option>Mythical Immortal</option></select>
           <div class="error" data-for="rank"></div></div>
       </div>
+
+      <div class="field" id="teamWrap" hidden><label for="team">Team name *</label><input id="team" name="team"><div class="error" data-for="team"></div></div>
+
+      <div class="members" id="members" hidden>
+        <h3>Team members</h3>
+        <p class="muted">You are Player 1 (captain) using the details above. Add the other 4 players here. Only the captain registers for the team.</p>
+      <p class="pnum">Player 2</p>
+      <div class="row3">
+        <input id="m2_ign" name="m2_ign" placeholder="IGN" aria-label="Player 2 IGN">
+        <input id="m2_gid" name="m2_gid" inputmode="numeric" placeholder="Game ID" aria-label="Player 2 Game ID">
+        <input id="m2_sid" name="m2_sid" inputmode="numeric" placeholder="Server ID" aria-label="Player 2 Server ID">
+      </div>
+      <p class="pnum">Player 3</p>
+      <div class="row3">
+        <input id="m3_ign" name="m3_ign" placeholder="IGN" aria-label="Player 3 IGN">
+        <input id="m3_gid" name="m3_gid" inputmode="numeric" placeholder="Game ID" aria-label="Player 3 Game ID">
+        <input id="m3_sid" name="m3_sid" inputmode="numeric" placeholder="Server ID" aria-label="Player 3 Server ID">
+      </div>
+      <p class="pnum">Player 4</p>
+      <div class="row3">
+        <input id="m4_ign" name="m4_ign" placeholder="IGN" aria-label="Player 4 IGN">
+        <input id="m4_gid" name="m4_gid" inputmode="numeric" placeholder="Game ID" aria-label="Player 4 Game ID">
+        <input id="m4_sid" name="m4_sid" inputmode="numeric" placeholder="Server ID" aria-label="Player 4 Server ID">
+      </div>
+      <p class="pnum">Player 5</p>
+      <div class="row3">
+        <input id="m5_ign" name="m5_ign" placeholder="IGN" aria-label="Player 5 IGN">
+        <input id="m5_gid" name="m5_gid" inputmode="numeric" placeholder="Game ID" aria-label="Player 5 Game ID">
+        <input id="m5_sid" name="m5_sid" inputmode="numeric" placeholder="Server ID" aria-label="Player 5 Server ID">
+      </div>
+        <div class="error" data-for="members"></div>
+      </div>
+
       <div class="field"><label for="tour">Tournament *</label><select id="tour"></select><div class="error" data-for="tour"></div></div>
       <button class="btn primary" type="submit">Submit registration</button>
     </form>
