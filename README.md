@@ -1,19 +1,16 @@
-# MLBB Tournament Hub
+# Lord's Arena - MLBB Tournament Website
 
-A simple static website for Mobile Legends: Bang Bang tournament registration, results search and player profiles.
-
-## Files
-- `index.html` - page structure
-- `style.css` - design
-- `script.js` - logic and sample data (edit `TOURNAMENTS` and `SEED_PLAYERS`)
-- `netlify.toml` - Netlify settings
+Files: index.html, style.css, script.js, netlify.toml
 
 ## Deploy
-1. Push these files to a GitHub repository.
-2. In Netlify: Add new site > Import an existing project > GitHub > select the repo.
-3. Build command: leave empty. Publish directory: `.`
-4. Deploy. Every push to GitHub redeploys automatically.
+1. Upload all files (not the folder) to a GitHub repository.
+2. Netlify: Add new site > Import an existing project > GitHub > choose the repo.
+3. Build command: empty. Publish directory: .
+4. Deploy.
 
-## Note
-Registrations are saved in the visitor's browser only (localStorage).
-To collect registrations from everyone, use Netlify Forms or Supabase/Firebase.
+## Get registrations by email
+Netlify > Site configuration > Notifications > Form submissions > Add notification > Email notification.
+Choose the form named "registration" and enter your email.
+
+## Edit your data
+Open script.js and change TOURNAMENTS and SEED_PLAYERS at the top.

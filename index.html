@@ -3,79 +3,103 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MLBB Tournament Hub</title>
+<title>Lord's Arena | MLBB Tournaments</title>
+<meta name="description" content="Register for Mobile Legends: Bang Bang tournaments, check results and find players at Lord's Arena.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="bar">
-      <div class="brand">MLBB Tournament Hub</div>
-      <nav aria-label="Main">
-        <button data-go="home" aria-current="true">Home</button>
-        <button data-go="register">Register</button>
-        <button data-go="results">Results</button>
-        <button data-go="players">Players</button>
-      </nav>
-    </div>
-    <div class="hero">
-      <h1>Compete. Register. Track your results.</h1>
-      <p>Sign up your team for upcoming Mobile Legends: Bang Bang tournaments, check past standings and look up player profiles.</p>
-    </div>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#home" data-go="home"><span class="crown">👑</span> LORD'S <b>ARENA</b></a>
+    <nav aria-label="Main">
+      <button data-go="home" aria-current="true">Home</button>
+      <button data-go="register">Register</button>
+      <button data-go="results">Results</button>
+      <button data-go="players">Players</button>
+    </nav>
   </div>
 </header>
 
-<main class="wrap">
+<main>
 
 <section id="home">
-  <h2>Upcoming tournaments</h2>
-  <div class="grid" id="upcoming"></div>
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Mobile Legends: Bang Bang</p>
+      <h1>ENTER THE <span>ARENA.</span><br>CLAIM THE CROWN.</h1>
+      <p class="lead">Register your squad, follow live standings and scout your rivals. Lord's Arena is your home for MLBB tournaments.</p>
+      <div class="cta">
+        <button class="btn primary" data-go="register">Register now</button>
+        <button class="btn outline" data-go="results">View results</button>
+      </div>
+      <div class="stats">
+        <div><b id="sT">0</b><span>Tournaments</span></div>
+        <div><b id="sP">0</b><span>Players</span></div>
+        <div><b id="sO">0</b><span>Open now</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap block">
+    <h2 class="title">Upcoming tournaments</h2>
+    <div class="grid" id="upcoming"></div>
+  </div>
 </section>
 
-<section id="register" hidden>
-  <div class="card">
-    <h2>Player registration</h2>
-    <p class="meta">Fill in your details to join a tournament. Fields marked * are required.</p>
-    <form id="regForm" novalidate>
+<section id="register" class="wrap block" hidden>
+  <h2 class="title">Player registration</h2>
+  <div class="panel">
+    <p class="muted">Fill in your details to lock your slot. Fields marked * are required.</p>
+    <form id="regForm" name="registration" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+      <input type="hidden" name="form-name" value="registration">
+      <p hidden><label>Do not fill this: <input name="bot-field"></label></p>
+      <input type="hidden" name="tournament">
+      <input type="hidden" name="registration_code">
       <div class="row">
-        <div class="field"><label for="name">Full name *</label><input id="name" autocomplete="name"><div class="error" data-for="name"></div></div>
-        <div class="field"><label for="ign">In-game name (IGN) *</label><input id="ign"><div class="error" data-for="ign"></div></div>
+        <div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name"><div class="error" data-for="name"></div></div>
+        <div class="field"><label for="ign">In-game name (IGN) *</label><input id="ign" name="ign"><div class="error" data-for="ign"></div></div>
       </div>
       <div class="row">
-        <div class="field"><label for="gid">Game ID *</label><input id="gid" inputmode="numeric" placeholder="e.g. 123456789"><div class="error" data-for="gid"></div></div>
-        <div class="field"><label for="sid">Server ID *</label><input id="sid" inputmode="numeric" placeholder="e.g. 1234"><div class="error" data-for="sid"></div></div>
+        <div class="field"><label for="gid">Game ID *</label><input id="gid" name="gid" inputmode="numeric" placeholder="e.g. 123456789"><div class="error" data-for="gid"></div></div>
+        <div class="field"><label for="sid">Server ID *</label><input id="sid" name="sid" inputmode="numeric" placeholder="e.g. 1234"><div class="error" data-for="sid"></div></div>
       </div>
       <div class="row">
-        <div class="field"><label for="email">Email *</label><input id="email" type="email" autocomplete="email"><div class="error" data-for="email"></div></div>
-        <div class="field"><label for="team">Team name *</label><input id="team"><div class="error" data-for="team"></div></div>
+        <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" autocomplete="email"><div class="error" data-for="email"></div></div>
+        <div class="field"><label for="team">Team name *</label><input id="team" name="team"><div class="error" data-for="team"></div></div>
       </div>
       <div class="row">
         <div class="field"><label for="role">Main role *</label>
-          <select id="role"><option value="">Select role</option><option>Gold Lane</option><option>EXP Lane</option><option>Mid Lane</option><option>Jungler</option><option>Roam</option></select><div class="error" data-for="role"></div></div>
+          <select id="role" name="role"><option value="">Select role</option><option>Gold Lane</option><option>EXP Lane</option><option>Mid Lane</option><option>Jungler</option><option>Roam</option></select>
+          <div class="error" data-for="role"></div></div>
         <div class="field"><label for="rank">Current rank *</label>
-          <select id="rank"><option value="">Select rank</option><option>Epic</option><option>Legend</option><option>Mythic</option><option>Mythical Honor</option><option>Mythical Glory</option><option>Mythical Immortal</option></select><div class="error" data-for="rank"></div></div>
+          <select id="rank" name="rank"><option value="">Select rank</option><option>Epic</option><option>Legend</option><option>Mythic</option><option>Mythical Honor</option><option>Mythical Glory</option><option>Mythical Immortal</option></select>
+          <div class="error" data-for="rank"></div></div>
       </div>
       <div class="field"><label for="tour">Tournament *</label><select id="tour"></select><div class="error" data-for="tour"></div></div>
-      <button class="btn gold" type="submit">Submit registration</button>
+      <button class="btn primary" type="submit">Submit registration</button>
     </form>
     <div id="done" class="notice" hidden></div>
   </div>
 </section>
 
-<section id="results" hidden>
-  <div class="card">
-    <h2>Tournament results</h2>
+<section id="results" class="wrap block" hidden>
+  <h2 class="title">Tournament results</h2>
+  <div class="panel">
     <div class="field"><label for="qr">Search by tournament or team</label><input id="qr" type="search" placeholder="Type a tournament or team name"></div>
     <div id="resList"></div>
   </div>
 </section>
 
-<section id="players" hidden>
-  <div class="card">
-    <h2>Player directory</h2>
+<section id="players" class="wrap block" hidden>
+  <h2 class="title">Player directory</h2>
+  <div class="panel">
     <div class="field"><label for="qp">Search by IGN, team or role</label><input id="qp" type="search" placeholder="Type to search players"></div>
     <div class="grid" id="plList"></div>
-    <p class="meta" id="plEmpty" hidden>No players match your search.</p>
+    <p class="muted" id="plEmpty" hidden>No players match your search.</p>
   </div>
 </section>
 
@@ -84,10 +108,12 @@
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <h3 id="dlgTitle"></h3>
   <dl id="dlgBody"></dl>
-  <button class="btn ghost" id="dlgClose">Close</button>
+  <button class="btn outline" id="dlgClose">Close</button>
 </dialog>
 
-<footer>MLBB Tournament Hub &middot; Not affiliated with Moonton. Mobile Legends: Bang Bang is a trademark of Moonton.</footer>
+<footer>
+  <div class="wrap">&copy; <span id="yr"></span> Lord's Arena. Not affiliated with Moonton. Mobile Legends: Bang Bang is a trademark of Moonton.</div>
+</footer>
 
 <script src="script.js"></script>
 </body>

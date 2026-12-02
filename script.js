@@ -1,7 +1,7 @@
-/* ---------- Sample data: replace with your own ---------- */
+/* ===== Lord's Arena : edit the sample data below with your own ===== */
 const TOURNAMENTS = [
-  {id:"t1", name:"Season Opener Cup", date:"2026-12-20", status:"open", prize:"USD 500", slots:16},
-  {id:"t2", name:"Winter Clash", date:"2027-01-17", status:"open", prize:"USD 1,000", slots:32},
+  {id:"t1", name:"Lord's Opening Cup", date:"2026-12-20", status:"open", prize:"USD 500", slots:16},
+  {id:"t2", name:"Winter Crown Clash", date:"2027-01-17", status:"open", prize:"USD 1,000", slots:32},
   {id:"t3", name:"Autumn Open 2026", date:"2026-10-11", status:"done", prize:"USD 800", slots:16,
     results:[{pos:1,team:"Night Owls",pts:21},{pos:2,team:"Crimson Fang",pts:18},{pos:3,team:"Storm Riders",pts:15},{pos:4,team:"Jade Dynasty",pts:12}]},
   {id:"t4", name:"Summer Showdown 2026", date:"2026-07-05", status:"done", prize:"USD 600", slots:16,
@@ -15,44 +15,52 @@ const SEED_PLAYERS = [
   {ign:"Ironclad",name:"Marcus Lee",team:"Iron Wolves",role:"EXP Lane",rank:"Mythic",gid:"100200305",sid:"2750"}
 ];
 
-/* ---------- Storage (browser only; see README for a real database) ---------- */
-const KEY = "mlbb_registrations_v1";
+/* Registrations are saved in this browser only. Full details are emailed via Netlify Forms. */
+const KEY = "lordsarena_registrations_v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
-const save = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} };
+const save = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch {} };
 const allPlayers = () => [...SEED_PLAYERS, ...load()];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtDate = d => new Date(d + "T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
 
-/* ---------- Navigation ---------- */
+/* ----- Navigation ----- */
 function show(name){
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== name);
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.go === name));
   if (name === "players") renderPlayers();
   if (name === "results") renderResults();
+  if (name === "home") renderStats();
   window.scrollTo(0,0);
 }
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.go));
+document.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); show(el.dataset.go); }));
+$("yr").textContent = new Date().getFullYear();
 
-/* ---------- Home + tournament select ---------- */
+/* ----- Home ----- */
 const open = TOURNAMENTS.filter(t => t.status === "open");
+function renderStats(){
+  $("sT").textContent = TOURNAMENTS.length;
+  $("sP").textContent = allPlayers().length;
+  $("sO").textContent = open.length;
+}
 $("upcoming").innerHTML = open.map(t => `
-  <div class="card" style="margin:0">
+  <div class="card">
     <span class="tag open">Registration open</span>
-    <h3 style="margin-top:10px">${esc(t.name)}</h3>
-    <p class="meta">${fmtDate(t.date)}<br>Prize pool: ${esc(t.prize)}<br>${t.slots} team slots</p>
-    <button class="btn" data-pick="${t.id}">Register now</button>
+    <h3>${esc(t.name)}</h3>
+    <p class="muted">${fmtDate(t.date)}<br>Prize pool: ${esc(t.prize)}<br>${t.slots} team slots</p>
+    <button class="btn primary" data-pick="${t.id}">Register</button>
   </div>`).join("");
 $("tour").innerHTML = '<option value="">Select tournament</option>' + open.map(t => `<option value="${t.id}">${esc(t.name)} (${fmtDate(t.date)})</option>`).join("");
 document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { show("register"); $("tour").value = b.dataset.pick; $("name").focus(); });
+renderStats();
 
-/* ---------- Registration ---------- */
+/* ----- Registration ----- */
 const rules = {
   name: v => v.trim().length >= 2 || "Enter your full name.",
-  ign: v => v.trim().length >= 2 || "Enter your in-game name.",
-  gid: v => /^\d{6,12}$/.test(v.trim()) || "Game ID must be 6 to 12 digits.",
-  sid: v => /^\d{3,6}$/.test(v.trim()) || "Server ID must be 3 to 6 digits.",
-  email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || "Enter a valid email address.",
+  ign:  v => v.trim().length >= 2 || "Enter your in-game name.",
+  gid:  v => /^\d{6,12}$/.test(v.trim()) || "Game ID must be 6 to 12 digits.",
+  sid:  v => /^\d{3,6}$/.test(v.trim()) || "Server ID must be 3 to 6 digits.",
+  email:v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || "Enter a valid email address.",
   team: v => v.trim().length >= 2 || "Enter your team name.",
   role: v => !!v || "Select your main role.",
   rank: v => !!v || "Select your current rank.",
@@ -67,46 +75,59 @@ $("regForm").addEventListener("submit", e => {
     if (r !== true) ok = false;
   }
   if (!ok) return;
-  const list = load();
-  const gid = $("gid").value.trim(), tour = $("tour").value;
+
+  const list = load(), gid = $("gid").value.trim(), tour = $("tour").value;
   if (list.some(p => p.gid === gid && p.tour === tour)) {
     document.querySelector('[data-for="gid"]').textContent = "This Game ID is already registered for that tournament.";
     return;
   }
-  const code = "MLBB-" + Math.random().toString(36).slice(2,8).toUpperCase();
+  const t = TOURNAMENTS.find(x => x.id === tour);
+  const code = "LA-" + Math.random().toString(36).slice(2,8).toUpperCase();
   const rec = {code, tour, ign:$("ign").value.trim(), name:$("name").value.trim(), email:$("email").value.trim(),
     team:$("team").value.trim(), role:$("role").value, rank:$("rank").value, gid, sid:$("sid").value.trim()};
-  list.push(rec); save(list);
-  const t = TOURNAMENTS.find(x => x.id === tour);
-  $("done").hidden = false;
-  $("done").innerHTML = `<strong>Registration received.</strong><br>${esc(rec.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong>${code}</strong>`;
-  $("regForm").reset();
+
+  const btn = e.submitter; btn.disabled = true; btn.textContent = "Submitting...";
+  const body = new URLSearchParams({
+    "form-name":"registration", "bot-field":"",
+    name:rec.name, ign:rec.ign, gid:rec.gid, sid:rec.sid, email:rec.email,
+    team:rec.team, role:rec.role, rank:rec.rank, tournament:t.name, registration_code:code
+  });
+  const box = $("done");
+  fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:body.toString()})
+    .then(r => { if (!r.ok) throw new Error("fail");
+      list.push(rec); save(list);
+      box.className = "notice"; box.hidden = false;
+      box.innerHTML = `<strong>Registration received.</strong><br>${esc(rec.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong>${code}</strong>`;
+      $("regForm").reset(); })
+    .catch(() => { box.className = "notice bad"; box.hidden = false;
+      box.textContent = "Submission failed. Please try again. (The form only works on the live Netlify site.)"; })
+    .finally(() => { btn.disabled = false; btn.textContent = "Submit registration"; });
 });
 
-/* ---------- Results ---------- */
+/* ----- Results ----- */
 function renderResults(){
   const q = $("qr").value.trim().toLowerCase();
   const done = TOURNAMENTS.filter(t => t.status === "done").filter(t =>
     !q || t.name.toLowerCase().includes(q) || t.results.some(r => r.team.toLowerCase().includes(q)));
   $("resList").innerHTML = done.length ? done.map(t => `
-    <h3 style="margin-top:22px">${esc(t.name)} <span class="tag done">Completed</span></h3>
-    <p class="meta">${fmtDate(t.date)} &middot; Prize pool ${esc(t.prize)}</p>
+    <h3 class="res-head">${esc(t.name)} <span class="tag done">Completed</span></h3>
+    <p class="muted">${fmtDate(t.date)} &middot; Prize pool ${esc(t.prize)}</p>
     <div class="scroll"><table><thead><tr><th>Place</th><th>Team</th><th>Points</th></tr></thead><tbody>
     ${t.results.map(r => `<tr><td>${r.pos}</td><td>${esc(r.team)}</td><td>${r.pts}</td></tr>`).join("")}
-    </tbody></table></div>`).join("") : '<p class="meta">No results match your search.</p>';
+    </tbody></table></div>`).join("") : '<p class="muted">No results match your search.</p>';
 }
 $("qr").addEventListener("input", renderResults);
 
-/* ---------- Players ---------- */
+/* ----- Players ----- */
 function renderPlayers(){
   const q = $("qp").value.trim().toLowerCase();
   const list = allPlayers().filter(p => !q || [p.ign,p.team,p.role,p.name].some(x => x.toLowerCase().includes(q)));
   $("plEmpty").hidden = list.length > 0;
   $("plList").innerHTML = list.map(p => `
-    <button class="card player" style="margin:0" data-ign="${esc(p.ign)}" data-gid="${esc(p.gid)}">
+    <button class="card player" data-ign="${esc(p.ign)}" data-gid="${esc(p.gid)}">
       <h3>${esc(p.ign)}</h3>
-      <div class="meta">${esc(p.team)}</div>
-      <div style="margin-top:8px"><span class="tag">${esc(p.role)}</span> <span class="tag">${esc(p.rank)}</span></div>
+      <div class="muted">${esc(p.team)}</div>
+      <div style="margin-top:10px"><span class="tag">${esc(p.role)}</span> <span class="tag">${esc(p.rank)}</span></div>
     </button>`).join("");
   document.querySelectorAll(".player").forEach(b => b.onclick = () => {
     const p = allPlayers().find(x => x.gid === b.dataset.gid && x.ign === b.dataset.ign);
