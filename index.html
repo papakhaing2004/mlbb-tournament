@@ -33,6 +33,7 @@
       <p class="eyebrow">Mobile Legends: Bang Bang</p>
       <h1>ENTER THE <span>ARENA.</span><br>CLAIM THE CROWN.</h1>
       <p class="lead">Register your squad, follow live standings and scout your rivals. Lord's Arena is your home for MLBB tournaments.</p>
+      <p id="next" class="next" hidden></p>
       <div class="cta">
         <button class="btn primary" data-go="register">Register now</button>
         <button class="btn outline" data-go="results">View results</button>
@@ -47,6 +48,21 @@
   <div class="wrap block">
     <h2 class="title">Upcoming tournaments</h2>
     <div class="grid" id="upcoming"></div>
+
+    <h2 class="title gap">How to join</h2>
+    <ol class="steps">
+      <li><b>Pick a tournament</b>Choose an open cup and check its date and prize.</li>
+      <li><b>Enter your details</b>Register solo, or as captain of a team of 5.</li>
+      <li><b>Save your code</b>Copy the registration code shown after you submit.</li>
+    </ol>
+
+    <h2 class="title gap">Common questions</h2>
+    <div class="faq">
+      <details><summary>Can I join without a team?</summary><p>Yes. Choose "Solo player" on the registration form.</p></details>
+      <details><summary>Does every teammate need to register?</summary><p>No. The captain registers all 5 players in one form.</p></details>
+      <details><summary>Where do I find my Game ID and Server ID?</summary><p>Open Mobile Legends and tap your avatar. The ID is on your profile, with the Server ID in brackets.</p></details>
+    </div>
+    <div class="band"><span>Ready to play?</span><button class="btn primary" data-go="register">Register now</button></div>
   </div>
 </section>
 
@@ -59,6 +75,7 @@
       <p hidden><label>Do not fill this: <input name="bot-field"></label></p>
       <input type="hidden" name="tournament">
       <input type="hidden" name="registration_code">
+      <input type="hidden" name="subject">
 
       <div class="field">
         <label>Registration type *</label>

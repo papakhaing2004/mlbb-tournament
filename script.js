@@ -37,7 +37,14 @@ document.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click"
 $("yr").textContent = new Date().getFullYear();
 
 /* ----- Home ----- */
-const open = TOURNAMENTS.filter(t => t.status === "open");
+const today = new Date(); today.setHours(0,0,0,0);
+const open = TOURNAMENTS.filter(t => t.status === "open" && new Date(t.date + "T00:00") >= today)
+  .sort((a,b) => a.date.localeCompare(b.date));
+if (open.length) {
+  const days = Math.round((new Date(open[0].date + "T00:00") - today) / 864e5);
+  $("next").textContent = open[0].name + (days ? ` starts in ${days} day${days > 1 ? "s" : ""}` : " starts today");
+  $("next").hidden = false;
+}
 function renderStats(){
   $("sT").textContent = TOURNAMENTS.length;
   $("sP").textContent = allPlayers().length;
@@ -49,7 +56,7 @@ $("upcoming").innerHTML = open.map(t => `
     <h3>${esc(t.name)}</h3>
     <p class="muted">${fmtDate(t.date)}<br>Prize pool: ${esc(t.prize)}<br>${t.slots} team slots</p>
     <button class="btn primary" data-pick="${t.id}">Register</button>
-  </div>`).join("");
+  </div>`).join("") || '<p class="muted">New tournaments will be announced soon.</p>';
 $("tour").innerHTML = '<option value="">Select tournament</option>' + open.map(t => `<option value="${t.id}">${esc(t.name)} (${fmtDate(t.date)})</option>`).join("");
 document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { show("register"); $("tour").value = b.dataset.pick; $("name").focus(); });
 renderStats();
@@ -101,7 +108,11 @@ $("regForm").addEventListener("submit", e => {
     }
     if (ok && new Set(players.map(p => p.gid)).size !== players.length) { setErr("members","Each player needs a different Game ID."); ok = false; }
   }
-  if (!ok) return;
+  if (!ok) {
+    const bad = [...document.querySelectorAll("#regForm .error")].find(x => x.textContent);
+    if (bad) { bad.scrollIntoView({block:"center"}); bad.parentElement.querySelector("input,select")?.focus({preventScroll:true}); }
+    return;
+  }
 
   const tour = $("tour").value, list = load();
   const taken = players.find(p => list.some(x => x.gid === p.gid && x.tour === tour));
@@ -115,6 +126,7 @@ $("regForm").addEventListener("submit", e => {
 
   const data = {
     "form-name":"registration", "bot-field":"",
+    subject: `New registration ${code} - ${t.name}`,
     reg_type: team ? "Team of 5" : "Solo", registration_code: code, tournament: t.name,
     name:$("name").value.trim(), ign:players[0].ign, gid:players[0].gid, sid:players[0].sid,
     phone, email:$("email").value.trim(), team:teamName, role:$("role").value, rank:$("rank").value
@@ -132,10 +144,12 @@ $("regForm").addEventListener("submit", e => {
         name: i === 0 ? data.name : "-", role: i === 0 ? data.role : (team ? "Team member" : ""), rank: i === 0 ? data.rank : "-"}));
       save(list);
       box.className = "notice"; box.hidden = false;
-      box.innerHTML = `<strong>Registration received.</strong><br>${team ? "Team " + esc(teamName) : esc(data.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong>${code}</strong>`;
+      box.innerHTML = `<strong>Registration received.</strong><br>${team ? "Team " + esc(teamName) : esc(data.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong class="code">${code}</strong> <button type="button" class="copy">Copy code</button>`;
+      box.querySelector(".copy").onclick = ev => navigator.clipboard?.writeText(code).then(() => ev.target.textContent = "Copied");
+      box.scrollIntoView({block:"center"});
       $("regForm").reset(); syncType(); renderStats(); })
     .catch(() => { box.className = "notice bad"; box.hidden = false;
-      box.textContent = "Submission failed. Please try again. (The form only works on the live Netlify site.)"; })
+      box.textContent = "Your registration was not sent. Check your connection and try again."; box.scrollIntoView({block:"center"}); })
     .finally(() => { btn.disabled = false; btn.textContent = "Submit registration"; });
 });
 

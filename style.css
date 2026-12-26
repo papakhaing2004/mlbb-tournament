@@ -100,3 +100,21 @@ footer{border-top:1px solid var(--line);padding:24px 0;text-align:center;color:v
 @media(max-width:640px){.row3{grid-template-columns:1fr}}
 .pnum{font-weight:700;color:var(--cyan);margin:10px 0 4px;font-size:.9rem}
 [hidden]{display:none!important}
+
+/* friendlier extras */
+.hero{background:radial-gradient(600px 320px at 80% 40%,rgba(255,194,58,.16),transparent 70%)}
+.next{display:inline-block;margin:6px 0 0;padding:8px 16px;border-radius:99px;border:1px solid var(--gold);color:var(--gold);font-weight:600}
+.gap{margin-top:56px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;border-top:2px solid var(--line);padding-top:12px;color:var(--muted)}
+.steps b{display:block;color:#fff;font:700 1.3rem Rajdhani,sans-serif}
+.steps b::before{content:counter(s) ". ";color:var(--gold)}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{color:var(--muted);margin:8px 0 0}
+.band{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-top:48px;padding:24px;border-radius:16px;background:linear-gradient(120deg,#34207a,#5a2d52);font:700 1.6rem Rajdhani,sans-serif}
+#register .panel{max-width:760px;margin:0 auto}
+.code{font-size:1.25rem;color:var(--gold)}
+.copy{margin-left:8px;padding:5px 12px;border-radius:6px;border:1px solid var(--gold);background:none;color:var(--text);cursor:pointer}
+@media(max-width:640px){.hero{padding:40px 0}.cta .btn{width:100%}input,select{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
