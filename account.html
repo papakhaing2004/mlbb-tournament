@@ -19,6 +19,23 @@
     <h2 id="who"></h2>
     <button class="btn outline" id="out">Log out</button>
     <div class="scroll"><table><thead><tr><th>Code</th><th>Team and players</th><th>Contact</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+
+    <div id="resAdmin" hidden>
+      <h2 class="gap">Add a winning team</h2>
+      <form id="resForm">
+        <div class="field"><label for="rt">Tournament name</label><input id="rt" required></div>
+        <div class="row">
+          <div class="field"><label for="rd">Date</label><input id="rd" type="date" required></div>
+          <div class="field"><label for="rz">Prize pool (optional)</label><input id="rz"></div>
+        </div>
+        <div class="field"><label for="rp">Place (1 = winner)</label><input id="rp" type="number" min="1" required></div>
+        <div class="field"><label for="rn">Team name</label><input id="rn" required></div>
+        <div class="field"><label for="rs">Points</label><input id="rs" type="number" min="0" required></div>
+        <button class="btn primary">Save result</button>
+      </form>
+      <p id="rmsg" class="muted" role="status"></p>
+      <div class="scroll"><table><tbody id="resRows"></tbody></table></div>
+    </div>
   </div>
   <p id="msg" class="muted" role="status"></p>
 </main>
