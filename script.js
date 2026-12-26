@@ -150,18 +150,26 @@ $("regForm").addEventListener("submit", e => {
 });
 
 /* ----- Results ----- */
-function renderResults(){
+let saved = [];
+function drawResults(){
   const q = $("qr").value.trim().toLowerCase();
-  const done = TOURNAMENTS.filter(t => t.status === "done").filter(t =>
-    !q || t.name.toLowerCase().includes(q) || t.results.some(r => r.team.toLowerCase().includes(q)));
-  $("resList").innerHTML = done.length ? done.map(t => `
-    <h3 class="res-head">${esc(t.name)} <span class="tag done">Completed</span></h3>
-    <p class="muted">${fmtDate(t.date)} &middot; Prize pool ${esc(t.prize)}</p>
+  const groups = {};
+  saved.forEach(r => (groups[r.tour_date + r.tour] ||= []).push(r));
+  const list = Object.values(groups).filter(g =>
+    !q || g.some(r => (r.tour + " " + r.team).toLowerCase().includes(q)));
+  $("resList").innerHTML = list.map(g => `
+    <h3 class="res-head">${esc(g[0].tour)} <span class="tag done">Completed</span></h3>
+    <p class="muted">${fmtDate(g[0].tour_date)}${g[0].prize ? " &middot; Prize pool " + esc(g[0].prize) : ""}</p>
     <div class="scroll"><table><thead><tr><th>Place</th><th>Team</th><th>Points</th></tr></thead><tbody>
-    ${t.results.map(r => `<tr><td>${r.pos}</td><td>${esc(r.team)}</td><td>${r.pts}</td></tr>`).join("")}
-    </tbody></table></div>`).join("") : '<p class="muted">No results match your search.</p>';
+    ${g.map(r => `<tr><td>${r.pos}</td><td>${esc(r.team)}</td><td>${r.pts}</td></tr>`).join("")}
+    </tbody></table></div>`).join("") || '<p class="muted">No results to show.</p>';
 }
-$("qr").addEventListener("input", renderResults);
+function renderResults(){
+  drawResults();
+  db.from("results").select("*").order("tour_date", { ascending: false }).order("pos")
+    .then(({ data }) => { if (data) { saved = data; drawResults(); } });
+}
+$("qr").addEventListener("input", drawResults);
 
 /* ----- Players ----- */
 function renderPlayers(){
