@@ -15,11 +15,10 @@ const SEED_PLAYERS = [
   {ign:"Ironclad",name:"Marcus Lee",team:"Iron Wolves",role:"EXP Lane",rank:"Mythic",gid:"100200305",sid:"2750"}
 ];
 
-/* Registrations are saved in this browser only. Full details are emailed via Netlify Forms. */
-const KEY = "lordsarena_registrations_v1";
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
-const save = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch {} };
-const allPlayers = () => [...SEED_PLAYERS, ...load()];
+/* Registrations are stored in Supabase. Only approved IGN and team names are public. */
+try { localStorage.removeItem("lordsarena_registrations_v1"); } catch {}
+let remote = [];
+const allPlayers = () => [...SEED_PLAYERS, ...remote];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtDate = d => new Date(d + "T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
@@ -114,12 +113,8 @@ $("regForm").addEventListener("submit", e => {
     return;
   }
 
-  const tour = $("tour").value, list = load();
-  const taken = players.find(p => list.some(x => x.gid === p.gid && x.tour === tour));
-  if (taken) { setErr(team ? "members" : "gid", "Game ID " + taken.gid + " is already registered for that tournament."); return; }
+  const tour = $("tour").value;
   const teamName = team ? $("team").value.trim() : "Solo";
-  if (team && list.some(x => x.tour === tour && x.team.toLowerCase() === teamName.toLowerCase())) { setErr("team","This team name is already registered for that tournament."); return; }
-
   const t = TOURNAMENTS.find(x => x.id === tour);
   const code = "LA-" + Math.random().toString(36).slice(2,8).toUpperCase();
   const phone = normPhone($("phone").value);
@@ -136,20 +131,21 @@ $("regForm").addEventListener("submit", e => {
     data["m"+i+"_ign"] = p.ign; data["m"+i+"_gid"] = p.gid; data["m"+i+"_sid"] = p.sid;
   }
 
-  const btn = e.submitter; btn.disabled = true; btn.textContent = "Submitting...";
-  const box = $("done");
-  fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:new URLSearchParams(data).toString()})
-    .then(r => { if (!r.ok) throw new Error("fail");
-      players.forEach((p, i) => list.push({code, tour, ign:p.ign, gid:p.gid, sid:p.sid, team:teamName,
-        name: i === 0 ? data.name : "-", role: i === 0 ? data.role : (team ? "Team member" : ""), rank: i === 0 ? data.rank : "-"}));
-      save(list);
-      box.className = "notice"; box.hidden = false;
-      box.innerHTML = `<strong>Registration received.</strong><br>${team ? "Team " + esc(teamName) : esc(data.ign)} is registered for ${esc(t.name)}.<br>Your registration code: <strong class="code">${code}</strong> <button type="button" class="copy">Copy code</button>`;
-      box.querySelector(".copy").onclick = ev => navigator.clipboard?.writeText(code).then(() => ev.target.textContent = "Copied");
-      box.scrollIntoView({block:"center"});
-      $("regForm").reset(); syncType(); renderStats(); })
-    .catch(() => { box.className = "notice bad"; box.hidden = false;
-      box.textContent = "Your registration was not sent. Check your connection and try again."; box.scrollIntoView({block:"center"}); })
+  const btn = e.submitter, box = $("done");
+  const fail = html => { box.className = "notice bad"; box.hidden = false; box.innerHTML = html; box.scrollIntoView({block:"center"}); };
+  btn.disabled = true; btn.textContent = "Submitting...";
+  (async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return fail('<a href="account.html" target="_blank" style="color:inherit">Log in or create an account</a>, then come back and submit again.');
+    const { error } = await db.from("registrations").insert({ code, tour, team:teamName, name:data.name, email:data.email,
+      phone, role:data.role, rank:data.rank, players });
+    if (error) return fail(error.code === "23505" ? "That team name or a Game ID is already registered for this tournament." : "Your registration was not saved. Please try again.");
+    // Email copy to the organizer. The database record is already saved.
+    await fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:new URLSearchParams(data).toString()}).catch(() => {});
+    box.className = "notice"; box.hidden = false;
+    box.innerHTML = `<strong>Registration received.</strong><br>${team ? "Team " + esc(teamName) : esc(data.ign)} is waiting for approval for ${esc(t.name)}.<br>Your registration code: <strong class="code">${code}</strong>`;
+    $("regForm").reset(); syncType(); box.scrollIntoView({block:"center"});
+  })().catch(() => fail("Your registration was not sent. Check your connection and try again."))
     .finally(() => { btn.disabled = false; btn.textContent = "Submit registration"; });
 });
 
@@ -170,20 +166,22 @@ $("qr").addEventListener("input", renderResults);
 /* ----- Players ----- */
 function renderPlayers(){
   const q = $("qp").value.trim().toLowerCase();
-  const list = allPlayers().filter(p => !q || [p.ign,p.team,p.role,p.name].some(x => x.toLowerCase().includes(q)));
+  const list = allPlayers().filter(p => !q || [p.ign,p.team,p.role].some(x => (x || "").toLowerCase().includes(q)));
   $("plEmpty").hidden = list.length > 0;
   $("plList").innerHTML = list.map(p => `
-    <button class="card player" data-ign="${esc(p.ign)}" data-gid="${esc(p.gid)}">
+    <button class="card player" data-ign="${esc(p.ign)}" data-team="${esc(p.team)}">
       <h3>${esc(p.ign)}</h3>
       <div class="muted">${esc(p.team)}</div>
       <div style="margin-top:10px">${[p.role,p.rank].filter(x => x && x !== "-").map(x => `<span class="tag">${esc(x)}</span>`).join(" ")}</div>
     </button>`).join("");
   document.querySelectorAll(".player").forEach(b => b.onclick = () => {
-    const p = allPlayers().find(x => x.gid === b.dataset.gid && x.ign === b.dataset.ign);
+    const p = allPlayers().find(x => x.team === b.dataset.team && x.ign === b.dataset.ign);
     $("dlgTitle").textContent = p.ign;
-    $("dlgBody").innerHTML = `<dt>Name</dt><dd>${esc(p.name)}</dd><dt>Team</dt><dd>${esc(p.team)}</dd><dt>Role</dt><dd>${esc(p.role || "-")}</dd><dt>Rank</dt><dd>${esc(p.rank)}</dd><dt>Game ID</dt><dd>${esc(p.gid)} (${esc(p.sid)})</dd>`;
+    $("dlgBody").innerHTML = `<dt>Team</dt><dd>${esc(p.team)}</dd><dt>Role</dt><dd>${esc(p.role || "-")}</dd><dt>Rank</dt><dd>${esc(p.rank || "-")}</dd>`;
     $("dlg").showModal();
   });
 }
 $("qp").addEventListener("input", renderPlayers);
 $("dlgClose").onclick = () => $("dlg").close();
+
+db.from("public_players").select("ign,team").then(({data}) => { remote = data || []; renderStats(); renderPlayers(); });
